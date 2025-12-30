@@ -7,24 +7,27 @@ import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
 import {
-    Form,
-    FormControl,
-    FormField,
-    FormItem,
-    FormLabel,
-    FormMessage,
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus } from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
+import { useMutation } from "convex/react";
+import { api } from "../../../../convex/_generated/api";
+import { toast } from "sonner";
 
 const noteFormSchema = z.object({
   title: z.string().min(1, {
@@ -63,8 +66,22 @@ function CreateNoteDialog({ open, onOpenChange }: CreateNoteDialogProps) {
     },
   });
 
+  const createNote = useMutation(api.notes.createNote);
+
+  const isSubmitting = form.formState.isSubmitting;
+
   async function onSubmit(values: z.infer<typeof noteFormSchema>) {
-    // TODO: Create note from form input
+    try {
+      await createNote({
+        ...values,
+      });
+      toast.success(`Note created sucessfully`);
+      form.reset();
+      onOpenChange(false);
+    } catch (error) {
+      console.error(`Failed to add note: `, error);
+      toast.error("Something went wrong. Please try again.");
+    }
   }
 
   return (
@@ -106,7 +123,10 @@ function CreateNoteDialog({ open, onOpenChange }: CreateNoteDialogProps) {
               )}
             />
             <DialogFooter>
-              <Button type="submit">Save</Button>
+              <Button disabled={isSubmitting} type="submit">
+                {isSubmitting && <Loader2 className="animate-spin" />}
+                {isSubmitting ? "Saving..." : "Save"}
+              </Button>
             </DialogFooter>
           </form>
         </Form>

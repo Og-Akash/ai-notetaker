@@ -22,7 +22,6 @@ import { toast } from "sonner";
 
 export function SigninForm() {
   const [step, setStep] = useState<"signIn" | "signUp">("signIn");
-  const [isLoading, setIsLoading] = useState(false);
 
   const router = useRouter();
 
@@ -37,8 +36,9 @@ export function SigninForm() {
     },
   });
 
+  const isSubmitting = form.formState.isSubmitting;
+
   async function onSubmit(values: AuthFormValues) {
-    setIsLoading(true);
     const method = step === "signIn" ? "sign in" : "sign up";
     try {
       await signIn("password", {
@@ -61,8 +61,6 @@ export function SigninForm() {
       } else {
         toast.error("Something went wrong. Please try again.");
       }
-    } finally {
-      setIsLoading(false);
     }
   }
 
@@ -117,8 +115,8 @@ export function SigninForm() {
               </div>
             )}
 
-            <Button disabled={isLoading} type="submit" className="w-full">
-              {isLoading && <Loader2 className="animate-spin" />}
+            <Button disabled={isSubmitting} type="submit" className="w-full">
+              {isSubmitting && <Loader2 className="animate-spin" />}
               {step === "signIn" ? "Sign In" : "Sign Up"}
             </Button>
           </form>

@@ -1,9 +1,15 @@
 import { authTables } from "@convex-dev/auth/server";
-import { defineSchema } from "convex/server";
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
 
 const schema = defineSchema({
-    ...authTables
-    // other tables will go here...
-})
+  ...authTables,
 
-export default schema
+  notes: defineTable({
+    title: v.string(),
+    body: v.string(),
+    userId: v.id("users"), // pass the table name to target the id for.
+  }).index("by_userId", ["userId"]),
+});
+
+export default schema;
