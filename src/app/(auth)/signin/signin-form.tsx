@@ -15,9 +15,19 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { AuthFormValues, signinSchema } from "../schema";
+import { useAuthActions } from "@convex-dev/auth/react";
+import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 export function SigninForm() {
   const [step, setStep] = useState<"signIn" | "signUp">("signIn");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const router = useRouter();
+
+  // convex auth hook
+  const { signIn } = useAuthActions();
 
   const form = useForm<AuthFormValues>({
     resolver: zodResolver(signinSchema),
@@ -28,7 +38,32 @@ export function SigninForm() {
   });
 
   async function onSubmit(values: AuthFormValues) {
-    // TODO: Sign in
+    setIsLoading(true);
+    const method = step === "signIn" ? "sign in" : "sign up";
+    try {
+      await signIn("password", {
+        ...values,
+        flow: step,
+      });
+      toast.success(`User ${method} successfully`);
+      router.push("/notes");
+    } catch (error) {
+      console.error(`Failed to ${method} :`, error);
+      if (
+        error instanceof Error &&
+        (error.message.includes("InvalidAccountId") ||
+          error.message.includes("InvalidSecret"))
+      ) {
+        form.setError("root", {
+          type: "manual",
+          message: "Invalid Credentials",
+        });
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
@@ -81,7 +116,9 @@ export function SigninForm() {
                 {form.formState.errors.root.message}
               </div>
             )}
-            <Button type="submit" className="w-full">
+
+            <Button disabled={isLoading} type="submit" className="w-full">
+              {isLoading && <Loader2 className="animate-spin" />}
               {step === "signIn" ? "Sign In" : "Sign Up"}
             </Button>
           </form>
