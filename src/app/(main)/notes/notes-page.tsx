@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AIChatButton } from "./ai-chat-button";
 import { CreateNoteButton } from "./create-note-button";
 import { getUserNote } from "../../../../convex/notes";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "../../../../convex/_generated/api";
 import { NoteItem } from "./note-item";
 
