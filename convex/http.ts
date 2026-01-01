@@ -2,9 +2,17 @@ import { httpRouter } from "convex/server";
 import { auth } from "./auth";
 import { httpAction } from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { convertToModelMessages, streamText, UIMessage, } from "ai";
-import {notedModel} from "../src/lib/models"
+import { convertToModelMessages, stepCountIs, streamText, tool, UIMessage } from "ai";
+import { z } from "zod";
+import { internal } from "./_generated/api";
 
+import {createGoogleGenerativeAI} from "@ai-sdk/google"
+
+const google = createGoogleGenerativeAI({
+    apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY
+})
+
+const notesModel = google("gemini-2.5-flash")
 
 const http = httpRouter();
 
@@ -29,13 +37,44 @@ http.route({
     // get last 10 messages
     const lastMessages = messages.slice(-10);
 
-    console.log(messages)
-
     const result = streamText({
-      model: notedModel,
-      system:
-        "You are an helpful assiestant. Who helps users to find their notes based on the query they send.",
+      model: notesModel,
+      system: `
+      You are a helpful assistant that can only and only search through the user's notes.
+      Use the information from the notes to answer questions and provide insights.
+      If the requested information is not available, respond with "Sorry, I can't find that information in your notes".
+      You can use markdown formatting like links, bullet points, numbered lists, and bold text.
+      Provide links to relevant notes using this relative URL structure (omit the base URL): '/notes?noteId=<note-id>'.
+      Keep your responses concise and to the point.
+      If any other type of question asked from the user (e.g., What is the wather of delhi / Give me a python code) You just respond - I'm  and helpful notes assistant, i can only answer related to your notes.
+      IMPORTANT: After using the findRelevantNotes tool, always provide a natural summary response based on the retrieved notes. Do not show the raw tool output structure.
+       `,
       messages: await convertToModelMessages(lastMessages), // convert ui messages to model messages
+      tools: {
+        findRelevantNotes: tool({
+          description: "Retrieve relevant notes based on User's query.",
+          inputSchema: z.object({
+            query: z.string().describe("user's query"),
+          }),
+          execute: async ({ query }) => {
+            const relevantNotes = await ctx.runAction(
+              internal.notesAction.findReleventNotes,
+              {
+                query,
+                userId,
+              }
+            );
+
+            return relevantNotes.map((note) => ({
+              id: note._id,
+              creationTime: note._creationTime,
+              title: note.title,
+              body: note.body,
+            }));
+          },
+        }),
+      },
+      stopWhen: stepCountIs(5),
       onError(error) {
         console.log("Some error occured while getting the response.", error);
       },

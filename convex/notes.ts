@@ -1,11 +1,21 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import {
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from "./_generated/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
+import { Doc } from "./_generated/dataModel";
 
-export const createNote = mutation({
+export const createNoteWithEmbedding = internalMutation({
   args: {
     title: v.string(),
     body: v.string(),
+    userId: v.id("users"),
+    embedding: v.array(
+      v.object({ content: v.string(), embedding: v.array(v.float64()) })
+    ),
   },
   returns: v.id("notes"),
   handler: async (ctx, args) => {
@@ -14,11 +24,22 @@ export const createNote = mutation({
       throw new Error("Must be a valid user to create note.");
     }
 
-    return await ctx.db.insert("notes", {
+    const noteId = await ctx.db.insert("notes", {
       title: args.title,
       body: args.body,
       userId,
     });
+
+    for (const embeddingData of args.embedding) {
+      await ctx.db.insert("notesEmbeddings", {
+        content: embeddingData.content,
+        embedding: embeddingData.embedding,
+        noteId,
+        userId: args.userId,
+      });
+    }
+
+    return noteId;
   },
 });
 
@@ -64,6 +85,47 @@ export const deleteNote = mutation({
       throw new Error("You are not allowed to delete this note");
     }
 
-    return ctx.db.delete(noteId);
+    await ctx.db.delete(noteId);
+
+    const embeddings = await ctx.db
+      .query("notesEmbeddings")
+      .withIndex("by_noteId", (e) => e.eq("noteId", args.noteId))
+      .collect();
+
+    // delete all the embedding realted to the note
+    for (const embeddingData of embeddings) {
+      await ctx.db.delete(embeddingData._id);
+    }
+  },
+});
+
+export const findNotesByEmbeddingsIds = internalQuery({
+  args: {
+    embeddingIds: v.array(v.id("notesEmbeddings")),
+  },
+  handler: async (ctx, args) => {
+    const embeddings = [];
+
+    for (const id of args.embeddingIds) {
+      const embedding = await ctx.db.get(id);
+      if (embedding !== null) {
+        embeddings.push(embedding);
+      }
+    }
+
+    const uniqueEmbeddingNoteIds = [
+      ...new Set(embeddings.map((embed) => embed.noteId)),
+    ];
+
+    // get note ids from the unique embeddings
+    const results: Doc<"notes">[] = [];
+    for (const noteId of uniqueEmbeddingNoteIds) {
+      const note = await ctx.db.get(noteId);
+      if (note !== null) {
+        results.push(note);
+      }
+    }
+
+    return results;
   },
 });

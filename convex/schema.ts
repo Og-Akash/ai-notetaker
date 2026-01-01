@@ -15,12 +15,12 @@ const schema = defineSchema({
     content: v.string(),
     embedding: v.array(v.float64()),
     noteId: v.id("notes"),
-    userId: v.id("user"),
+    userId: v.id("users"),
   })
     .index("by_noteId", ["noteId"])
     .vectorIndex("by_embedding", {
       vectorField: "embedding",
-      dimensions: 1536,
+      dimensions: 3072,
       filterFields: ["userId"],
     }),
 });

@@ -1,4 +1,4 @@
-import logo from "@/assets/logo.png";
+import logo from "@/assets/nexo.png";
 import { ModeToggle } from "@/components/mode-toggle";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,7 +19,7 @@ export function Navbar() {
             height={32}
             className="rounded"
           />
-          Smart Notes
+          Nexo
         </Link>
         <div className="flex items-center gap-2">
           <ModeToggle />

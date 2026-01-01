@@ -24,8 +24,6 @@ const convexSiteUrl = process.env.NEXT_PUBLIC_CONVEX_URL?.replace(
   ".site"
 );
 
-console.log(convexSiteUrl);
-
 export function AIChatButton() {
   const [chatOpen, setChatOpen] = useState(false);
 
@@ -108,6 +106,7 @@ function AIChatBox({ open, onClose }: AIChatBoxProps) {
       handleSubmit(e as unknown as React.FormEvent);
     }
   }
+
 
   const isLastUseMessage = messages[messages.length - 1].role === "user";
 
@@ -196,6 +195,7 @@ interface ChatMessageProps {
 
 function ChatMessage({ message }: ChatMessageProps) {
   const currentStep = message.parts[message.parts.length - 1];
+
   return (
     <div
       className={cn(
@@ -220,9 +220,10 @@ function ChatMessage({ message }: ChatMessageProps) {
         {currentStep?.type === "text" && (
           <Markdown>{currentStep.text}</Markdown>
         )}
-        {currentStep.type === "tool-invocation" && (
+        {currentStep.type === "tool-findRelevantNotes" && (
           <div className="italic animate-pulse">Searching notes...</div>
         )}
+
       </div>
     </div>
   );
