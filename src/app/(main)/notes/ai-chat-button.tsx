@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
   Bot,
+  CircleStop,
   Expand,
   Loader2,
   Minimize,
@@ -107,7 +108,6 @@ function AIChatBox({ open, onClose }: AIChatBoxProps) {
     }
   }
 
-
   const isLastUseMessage = messages[messages.length - 1].role === "user";
 
   return (
@@ -177,9 +177,14 @@ function AIChatBox({ open, onClose }: AIChatBoxProps) {
           maxLength={1000}
           autoFocus
         />
-        <Button disabled={!input.trim() || isLoading} type="submit" size="icon">
+        <Button
+          disabled={!input.trim() && !isLoading}
+          onClick={isLoading ? stop : undefined}
+          type={isLoading ? "button" : "submit"}
+          size="icon"
+        >
           {isLoading ? (
-            <Loader2 className="size-4 animate-spin" />
+            <CircleStop className="size-4 animate-spin" />
           ) : (
             <Send className="size-4" />
           )}
@@ -223,7 +228,6 @@ function ChatMessage({ message }: ChatMessageProps) {
         {currentStep.type === "tool-findRelevantNotes" && (
           <div className="italic animate-pulse">Searching notes...</div>
         )}
-
       </div>
     </div>
   );
